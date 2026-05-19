@@ -17,7 +17,6 @@ class SignalRService {
   final _messagesReadStreamController = StreamController<String>.broadcast();
   final _unreadCountStreamController = StreamController<int>.broadcast();
   final _notificationCreatedStreamController = StreamController<Map<String, dynamic>>.broadcast();
-  final _newMessageStreamController = StreamController<Map<String, dynamic>>.broadcast();
 
   // Expose streams
   Stream<Map<String, dynamic>> get likeCountStream => _likeCountStreamController.stream;
@@ -25,7 +24,6 @@ class SignalRService {
   Stream<String> get messagesReadStream => _messagesReadStreamController.stream;
   Stream<int> get unreadCountStream => _unreadCountStreamController.stream;
   Stream<Map<String, dynamic>> get notificationCreatedStream => _notificationCreatedStreamController.stream;
-  Stream<Map<String, dynamic>> get newMessageStream => _newMessageStreamController.stream;
 
   final String _baseUrl = 'http://e7nama3ak.runasp.net';
 
@@ -104,25 +102,6 @@ class SignalRService {
         _unreadCountStreamController.add(count);
       }
     });
-
-    _chatHubConnection?.on('NewMessage', (arguments) {
-      if (arguments != null && arguments.isNotEmpty) {
-        final data = arguments.first as Map<String, dynamic>;
-        _newMessageStreamController.add(data);
-      }
-    });
-  }
-
-  Future<void> joinConversation(String conversationId) async {
-    if (_chatHubConnection?.state == HubConnectionState.Connected) {
-      await _chatHubConnection?.invoke('JoinConversation', args: [conversationId]);
-    }
-  }
-
-  Future<void> leaveConversation(String conversationId) async {
-    if (_chatHubConnection?.state == HubConnectionState.Connected) {
-      await _chatHubConnection?.invoke('LeaveConversation', args: [conversationId]);
-    }
   }
 
   Future<void> stopConnections() async {
@@ -136,6 +115,5 @@ class SignalRService {
     _messagesReadStreamController.close();
     _unreadCountStreamController.close();
     _notificationCreatedStreamController.close();
-    _newMessageStreamController.close();
   }
 }

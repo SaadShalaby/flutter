@@ -21,7 +21,6 @@ import 'package:ehnama3ak/core/widgets/full_image_page.dart';
 import 'package:ehnama3ak/core/widgets/modern/modern_card.dart';
 import 'package:ehnama3ak/core/widgets/modern/modern_avatar.dart';
 import 'package:ehnama3ak/core/widgets/modern/modern_icon_button.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 class ForYouPage extends StatefulWidget {
   const ForYouPage({super.key});
@@ -565,21 +564,32 @@ class PostCard extends StatelessWidget {
             maxHeight: Responsive.height(context, 0.4),
           ),
           width: double.infinity,
-          child: CachedNetworkImage(
-            imageUrl: trimmedPath,
+          child: Image.network(
+            trimmedPath,
             fit: BoxFit.cover,
-            placeholder: (context, url) => Container(
-              height: 200,
-              color: Colors.grey.shade100,
-              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            ),
-            errorWidget: (context, url, error) => Container(
-              color: Colors.grey.shade200,
-              height: 120,
-              child: const Center(
-                child: Icon(Icons.broken_image, color: Colors.grey, size: 40),
-              ),
-            ),
+            errorBuilder: (context, error, stackTrace) {
+              return Container(
+                color: Colors.grey.shade200,
+                child: const Center(
+                  child: Icon(Icons.broken_image, color: Colors.grey, size: 40),
+                ),
+              );
+            },
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) return child;
+              return Container(
+                height: 200,
+                color: Colors.grey.shade100,
+                child: Center(
+                  child: CircularProgressIndicator(
+                    value: loadingProgress.expectedTotalBytes != null
+                        ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                        : null,
+                  ),
+                ),
+              );
+            },
           ),
         ),
       );
@@ -621,21 +631,17 @@ class PostCard extends StatelessWidget {
               maxHeight: Responsive.height(context, 0.4),
             ),
             width: double.infinity,
-            child: CachedNetworkImage(
-              imageUrl: fullUrl,
+            child: Image.network(
+              fullUrl,
               fit: BoxFit.cover,
-              placeholder: (context, url) => Container(
-                height: 200,
-                color: Colors.grey.shade100,
-                child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              ),
-              errorWidget: (context, url, error) => Container(
-                color: Colors.grey.shade200,
-                height: 120,
-                child: const Center(
-                  child: Icon(Icons.broken_image, color: Colors.grey),
-                ),
-              ),
+              errorBuilder: (_, __, ___) {
+                return Container(
+                  color: Colors.grey.shade200,
+                  child: const Center(
+                    child: Icon(Icons.broken_image, color: Colors.grey),
+                  ),
+                );
+              },
             ),
           ),
         );
@@ -731,7 +737,6 @@ class PostCard extends StatelessWidget {
           ],
           SizedBox(height: Responsive.spacing(context, 12)),
           Row(
-            children: [
               ModernIconButton(
                 icon: post.isLikedByMe ? Icons.favorite : Icons.favorite_border,
                 label: '${post.likesCount}',

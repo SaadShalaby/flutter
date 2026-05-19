@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/message_model.dart';
 import '../../domain/repositories/message_repository.dart';
-import 'package:ehnama3ak/core/network/signalr_service.dart';
 import 'chat_state.dart';
 
 /// Per-conversation cubit.
@@ -13,7 +12,8 @@ class ChatCubit extends Cubit<ChatState> {
   final String conversationId;
   final String receiverId;
 
-  StreamSubscription? _newMessageSub;
+  Timer? _pollTimer;
+  static const _pollInterval = Duration(seconds: 8);
 
   ChatCubit({
     required MessageRepository repo,
@@ -24,8 +24,7 @@ class ChatCubit extends Cubit<ChatState> {
 
   @override
   Future<void> close() {
-    _newMessageSub?.cancel();
-    SignalRService().leaveConversation(conversationId);
+    _pollTimer?.cancel();
     return super.close();
   }
 
@@ -38,7 +37,7 @@ class ChatCubit extends Cubit<ChatState> {
       emit(state.copyWith(status: ChatStatus.success, messages: msgs));
       _repo.markAsRead(conversationId).catchError((_) {});
       loadPinnedMessages();
-      _setupSignalR();
+      _startPolling();
     } catch (e) {
       emit(state.copyWith(
         status: ChatStatus.error,
@@ -47,26 +46,10 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
-  // ── Real-time updates (SignalR) ──────────────────────────────
-  void _setupSignalR() {
-    SignalRService().joinConversation(conversationId);
-    
-    _newMessageSub?.cancel();
-    _newMessageSub = SignalRService().newMessageStream.listen((data) {
-      if (isClosed) return;
-      try {
-        final newMsg = MessageModel.fromJson(data);
-        // Avoid duplicate optimistics
-        if (!state.messages.any((m) => m.id == newMsg.id)) {
-          final msgs = List<MessageModel>.from(state.messages)..add(newMsg);
-          msgs.sort((a, b) => a.sentAt.compareTo(b.sentAt));
-          emit(state.copyWith(status: ChatStatus.success, messages: msgs));
-        }
-      } catch (e) {
-        // Fallback to fetch if parse fails
-        refreshMessages();
-      }
-    });
+  // ── Silent background refresh (polling) ──────────────────────────────
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _silentRefresh());
   }
 
   Future<void> _silentRefresh() async {

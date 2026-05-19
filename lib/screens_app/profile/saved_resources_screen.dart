@@ -6,7 +6,6 @@ import 'package:ehnama3ak/screens_app/profile/presentation/cubit/profile_state.d
 import 'package:ehnama3ak/models/post_model.dart';
 import 'package:ehnama3ak/models/saved_item_model.dart';
 import 'package:ehnama3ak/core/widgets/modern/modern_card.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
 class SavedResourcesScreen extends StatefulWidget {
   const SavedResourcesScreen({super.key});
@@ -84,14 +83,7 @@ class _SavedResourcesScreenState extends State<SavedResourcesScreen> {
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: imageUrl.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: imageUrl,
-                              width: 60,
-                              height: 60,
-                              fit: BoxFit.cover,
-                              placeholder: (_, __) => Container(width: 60, height: 60, color: Colors.grey[200]),
-                              errorWidget: (_, __, ___) => Container(width: 60, height: 60, color: Colors.grey[300], child: const Icon(Icons.bookmark)),
-                            )
+                          ? Image.network(imageUrl, width: 60, height: 60, fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(width: 60, height: 60, color: Colors.grey[300], child: const Icon(Icons.bookmark)))
                           : Container(width: 60, height: 60, color: Colors.grey[300], child: const Icon(Icons.bookmark)),
                     ),
                     title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),

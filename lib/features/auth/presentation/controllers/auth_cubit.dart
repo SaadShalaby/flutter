@@ -1,25 +1,12 @@
-import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../data/datasources/auth_api_service.dart';
-import '../../../core/network/dio_client.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _repo;
-  StreamSubscription? _unauthorizedSub;
 
-  AuthCubit(this._repo) : super(const AuthInitial()) {
-    _unauthorizedSub = DioClient.unauthorizedStream.stream.listen((_) {
-      logout();
-    });
-  }
-
-  @override
-  Future<void> close() {
-    _unauthorizedSub?.cancel();
-    return super.close();
-  }
+  AuthCubit(this._repo) : super(const AuthInitial());
 
   /// Check if user has valid token and auto-login
   Future<void> checkAuth() async {

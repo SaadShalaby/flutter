@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:photo_view/photo_view.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../../features/messages/data/models/message_model.dart';
 import '../../chatbot/voice_message_widget.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -248,23 +247,26 @@ class _ImageBubble extends StatelessWidget {
           bottomLeft: Radius.circular(isMe ? 20 : 6),
           bottomRight: Radius.circular(isMe ? 6 : 20),
         ),
-        child: CachedNetworkImage(
-          imageUrl: url,
+        child: Image.network(
+          url,
           width: 220,
           height: 180,
           fit: BoxFit.cover,
-          placeholder: (_, __) => Container(
-            width: 220,
-            height: 180,
-            color: Colors.grey.shade100,
-            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          ),
-          errorWidget: (_, __, ___) => Container(
+          errorBuilder: (_, __, ___) => Container(
             width: 220,
             height: 120,
             color: Colors.grey.shade200,
             child: const Icon(Icons.broken_image_outlined, size: 40),
           ),
+          loadingBuilder: (_, child, progress) {
+            if (progress == null) return child;
+            return Container(
+              width: 220,
+              height: 180,
+              color: Colors.grey.shade100,
+              child: const Center(child: CircularProgressIndicator()),
+            );
+          },
         ),
       ),
     );

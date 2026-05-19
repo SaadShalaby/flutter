@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:ehnama3ak/core/storage/secure_token_storage.dart';
 import 'package:flutter/foundation.dart';
@@ -6,7 +5,6 @@ import 'package:flutter/foundation.dart';
 /// Shared Dio client with auth interceptor for authenticated API calls.
 class DioClient {
   static const String baseUrl = 'http://e7nama3ak.runasp.net';
-  static final StreamController<void> unauthorizedStream = StreamController<void>.broadcast();
 
   late final Dio _dio;
   final SecureTokenStorage _tokenStorage;
@@ -63,8 +61,9 @@ class _ErrorInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.response?.statusCode == 401) {
-      debugPrint('Unauthorized access detected (401). Triggering global logout.');
-      DioClient.unauthorizedStream.add(null);
+      debugPrint('Unauthorized access detected (401). Need to login again.');
+      // NOTE: In a complete implementation, this is where you'd trigger
+      // a global event or callback to navigate to the LoginScreen and clear tokens.
     }
     handler.next(err);
   }
